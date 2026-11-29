@@ -28,6 +28,29 @@ pulse encoders without connecting a motor. To run the timed-move example
 against the simulator and see its output, use
 `ctest --test-dir build -V -R '^test_29$'`.
 
+### Check a timed recipe on the host
+
+Save a two-axis recipe as CSV with the header `x_delta,y_delta,ticks` and one
+segment per row. For example:
+
+```csv
+x_delta,y_delta,ticks
+8,3,32000
+```
+
+Run `./build/tests/host/stepper_timed_check recipe.csv`. The checker feeds each
+segment to `FasTimed::addDeltaExact()` and drains both simulated axis queues.
+It reports the segment count, total ticks, and final X and Y positions when the
+whole recipe passes. A rejected segment produces a line number and a nonzero
+exit status.
+
+Each axis delta is a signed integer from −128 to 128 steps. The shared duration
+is an integer from 3200 to 65535 ticks at 16 MHz. Use plain, unquoted fields
+without spaces. The simulator starts at (0, 0) with an 80-tick minimum step
+period and an acceleration of 100,000,000 steps/s² per axis. These are fixed
+simulation settings. Use the results to check exact queue timing in that
+profile.
+
 ### Generate host simulation traces
 
 Enable `STEPPER_MOTION_HOST_TRACES` to generate HTML traces from the FasNAxis
