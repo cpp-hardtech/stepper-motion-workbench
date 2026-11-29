@@ -51,6 +51,14 @@ period and an acceleration of 100,000,000 steps/s² per axis. These are fixed
 simulation settings. Use the results to check exact queue timing in that
 profile.
 
+Use `./build/tests/host/stepper_timed_check --trace-csv recipe.csv` to print
+one CSV row per command consumed by the simulator. Rows include the recipe
+line number, axis, cumulative start and end ticks, signed step delta, and end
+position. Within each recipe line, X commands come first, followed by Y
+commands. An axis can split a segment into several commands or emit a
+zero-step dwell. If a later recipe line fails, the CSV retains the commands
+from earlier validated segments and the checker exits with an error.
+
 ### Generate host simulation traces
 
 Enable `STEPPER_MOTION_HOST_TRACES` to generate HTML traces from the FasNAxis
