@@ -53,3 +53,15 @@ add_test(NAME test_29_command_csv
         "-DTRACE_DIR=${CMAKE_CURRENT_BINARY_DIR}/test_29_command_csv"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/check_timed_command_csv.cmake"
 )
+
+add_executable(stepper_timed_check stepper_timed_check.cpp)
+target_include_directories(stepper_timed_check PRIVATE "${motion_src}")
+target_compile_definitions(stepper_timed_check PRIVATE TEST F_CPU=16000000)
+target_compile_features(stepper_timed_check PRIVATE cxx_std_17)
+target_link_libraries(stepper_timed_check PRIVATE stepper_motion_host)
+add_test(NAME stepper_timed_check
+    COMMAND "${CMAKE_COMMAND}"
+        "-DRECIPE_PROGRAM=$<TARGET_FILE:stepper_timed_check>"
+        "-DRECIPE_DIR=${CMAKE_CURRENT_BINARY_DIR}/stepper_timed_recipes"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_timed_recipe.cmake"
+)
