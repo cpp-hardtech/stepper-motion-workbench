@@ -31,7 +31,8 @@ against the simulator and see its output, use
 ### Check a timed recipe on the host
 
 Save a two-axis recipe as CSV with the header `x_delta,y_delta,ticks` and one
-segment per row. For example:
+segment per row. The checker accepts UTF-8 CSV with or without a byte order
+mark (BOM) at the start of the file.
 
 ```csv
 x_delta,y_delta,ticks

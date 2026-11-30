@@ -65,7 +65,14 @@ uint32_t drain_axis_trace(SimPort& port, char axis, size_t line,
 
 int check_recipe(std::istream& input, bool trace_csv) {
   std::string line;
-  if (!read_line(input, line) || line != "x_delta,y_delta,ticks") {
+  if (!read_line(input, line)) {
+    return row_error(1, "expected header x_delta,y_delta,ticks");
+  }
+  constexpr std::string_view utf8_bom = "\xef\xbb\xbf";
+  if (line.compare(0, utf8_bom.size(), utf8_bom) == 0) {
+    line.erase(0, utf8_bom.size());
+  }
+  if (line != "x_delta,y_delta,ticks") {
     return row_error(1, "expected header x_delta,y_delta,ticks");
   }
 
