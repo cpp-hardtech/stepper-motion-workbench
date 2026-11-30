@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <string_view>
 
 #include "FasTimed.h"
 #include "naxis_sim_port.h"
@@ -48,7 +49,14 @@ int row_error(size_t line, const char* message) {
 
 int check_recipe(std::istream& input) {
   std::string line;
-  if (!read_line(input, line) || line != "x_delta,y_delta,ticks") {
+  if (!read_line(input, line)) {
+    return row_error(1, "expected header x_delta,y_delta,ticks");
+  }
+  constexpr std::string_view utf8_bom = "\xef\xbb\xbf";
+  if (line.compare(0, utf8_bom.size(), utf8_bom) == 0) {
+    line.erase(0, utf8_bom.size());
+  }
+  if (line != "x_delta,y_delta,ticks") {
     return row_error(1, "expected header x_delta,y_delta,ticks");
   }
 
