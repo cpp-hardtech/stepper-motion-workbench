@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -47,7 +48,22 @@ int row_error(size_t line, const char* message) {
   return 1;
 }
 
-int check_recipe(std::istream& input) {
+uint32_t drain_axis_trace(SimPort& port, char axis, size_t line,
+                         uint64_t start_tick, std::ostream& trace) {
+  uint32_t elapsed = 0;
+  while (!port.isQueueEmpty()) {
+    int64_t steps = 0;
+    bool count_up = false;
+    const auto command_start = start_tick + elapsed;
+    elapsed += port.drain_one(&steps, &count_up);
+    trace << line << ',' << axis << ',' << command_start << ','
+          << start_tick + elapsed << ',' << (count_up ? steps : -steps) << ','
+          << port.position() << '\n';
+  }
+  return elapsed;
+}
+
+int check_recipe(std::istream& input, bool trace_csv) {
   std::string line;
   if (!read_line(input, line)) {
     return row_error(1, "expected header x_delta,y_delta,ticks");
@@ -72,6 +88,10 @@ int check_recipe(std::istream& input) {
   }
   plan.syncFromSteppers();
 
+  std::ostringstream segment_trace;
+  if (trace_csv) {
+    std::cout << "line,axis,start_tick,end_tick,delta,end_position\n";
+  }
   size_t segments = 0;
   while (read_line(input, line)) {
     const size_t line_number = segments + 2;
@@ -97,6 +117,7 @@ int check_recipe(std::istream& input) {
     const int16_t delta[] = {static_cast<int16_t>(fields[0]),
                              static_cast<int16_t>(fields[1])};
     const auto ticks = static_cast<uint16_t>(fields[2]);
+    const auto start_tick = plan.actualTicks64();
     const auto result = plan.addDeltaExact(delta, ticks);
     if (result != TimedAdd::Ok) {
       return row_error(line_number, result == TimedAdd::TimingNotAchievable
@@ -106,11 +127,21 @@ int check_recipe(std::istream& input) {
     if (plan.pump() != TimedStatus::Running) {
       return row_error(line_number, "could not start simulated commands");
     }
-    const auto x_ticks = x.drain();
-    const auto y_ticks = y.drain();
+    const auto x_ticks =
+        trace_csv ? drain_axis_trace(x, 'X', line_number, start_tick, segment_trace)
+                  : x.drain();
+    const auto y_ticks =
+        trace_csv ? drain_axis_trace(y, 'Y', line_number, start_tick, segment_trace)
+                  : y.drain();
     if (x_ticks != ticks || y_ticks != ticks || x.position() != x_target ||
         y.position() != y_target || plan.pump() != TimedStatus::Idle) {
       return row_error(line_number, "simulated displacement or timing mismatch");
+    }
+    if (trace_csv) {
+      if (!segment_trace || !(std::cout << segment_trace.str())) {
+        return row_error(line_number, "could not write the command trace");
+      }
+      segment_trace.str(std::string{});
     }
     ++segments;
   }
@@ -123,10 +154,13 @@ int check_recipe(std::istream& input) {
     return 1;
   }
 
-  std::cout << "segments=" << segments << " ticks=" << plan.actualTicks64()
-            << " x=" << x.position() << " y=" << y.position() << '\n';
+  if (!trace_csv) {
+    std::cout << "segments=" << segments << " ticks=" << plan.actualTicks64()
+              << " x=" << x.position() << " y=" << y.position() << '\n';
+  }
   if (!std::cout.flush()) {
-    std::cerr << "Could not write the simulation result\n";
+    std::cerr << (trace_csv ? "Could not write the command trace\n"
+                            : "Could not write the simulation result\n");
     return 1;
   }
   return 0;
@@ -134,14 +168,16 @@ int check_recipe(std::istream& input) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <recipe.csv>\n";
+  const bool trace_csv = argc > 1 && std::string_view{argv[1]} == "--trace-csv";
+  const int recipe_arg = trace_csv ? 2 : 1;
+  if (argc != recipe_arg + 1) {
+    std::cerr << "Usage: " << argv[0] << " [--trace-csv] <recipe.csv>\n";
     return 1;
   }
-  std::ifstream input(argv[1]);
+  std::ifstream input(argv[recipe_arg]);
   if (!input) {
-    std::cerr << "Could not open " << argv[1] << '\n';
+    std::cerr << "Could not open " << argv[recipe_arg] << '\n';
     return 1;
   }
-  return check_recipe(input);
+  return check_recipe(input, trace_csv);
 }
