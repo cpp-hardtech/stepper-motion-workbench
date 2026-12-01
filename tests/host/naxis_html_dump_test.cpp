@@ -13,7 +13,10 @@ int main() {
   std::filesystem::remove(output_path);
   NaxisHtmlDump dump("square", "F5 square X < Y & Z > 0");
   dump.row(0.125, 3.0, -2.0);
-  dump.finish();
+  if (!dump.finish()) {
+    std::cerr << "Could not write " << output_path << '\n';
+    return 1;
+  }
 
   std::ifstream file(output_path);
   const std::string page{std::istreambuf_iterator<char>(file), {}};
@@ -27,6 +30,28 @@ int main() {
       std::cerr << "Missing trace output: " << text << '\n';
       return 1;
     }
+  }
+
+  std::filesystem::create_directories("tests/out/blocked.html");
+  NaxisHtmlDump blocked("blocked", "Blocked output");
+  if (blocked.finish()) {
+    std::cerr << "Reported success when the output path is a directory\n";
+    return 1;
+  }
+
+  std::filesystem::create_directories("missing-template/tests/out");
+  std::filesystem::current_path("missing-template");
+  std::ofstream stale(output_path);
+  stale << "stale trace\n";
+  stale.close();
+  if (!stale) {
+    std::cerr << "Could not create the stale trace fixture\n";
+    return 1;
+  }
+  NaxisHtmlDump missing("square", "Missing template");
+  if (missing.finish()) {
+    std::cerr << "Reported success with a stale output and no template\n";
+    return 1;
   }
   return 0;
 }

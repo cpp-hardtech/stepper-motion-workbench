@@ -2905,7 +2905,7 @@ void f7_linear_lookahead() {
       html.row((double)k, (double)res.vertex_pos[2 * k],
                (double)res.vertex_pos[2 * k + 1]);
     }
-    html.finish();
+    test(html.finish(), "F10 could not write F5 HTML viewer page");
     char html_path[256];
     snprintf(html_path, sizeof(html_path), "%s/tests/out/F5.html",
              NAXIS_HTML_ROOT);
@@ -4945,7 +4945,7 @@ void f14_helix() {
     }
 #ifdef FAS_NAXIS_TRACE
     if (html_fixture != NULL) {
-      html.finish();
+      test(html.finish(), "F14 could not write F8 HTML trace page");
     }
 #endif
     res->end[0] = px.position();
