@@ -28,6 +28,12 @@ bool parse_row(const std::string& line, int (&fields)[3]) {
   const char* next = line.data();
   const char* end = next + line.size();
   for (int i = 0; i < 3; ++i) {
+    if (i < 2 && next != end && *next == '+') {
+      ++next;
+      if (next == end || *next < '0' || *next > '9') {
+        return false;
+      }
+    }
     const auto result = std::from_chars(next, end, fields[i]);
     if (result.ec != std::errc{}) {
       return false;

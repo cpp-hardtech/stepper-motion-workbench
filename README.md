@@ -45,10 +45,11 @@ It reports the segment count, total ticks, and final X and Y positions when the
 whole recipe passes. A rejected segment produces a line number and a nonzero
 exit status.
 
-Each axis delta is a signed integer from −128 to 128 steps. The shared duration
-is an integer from 3200 to 65535 ticks at 16 MHz. Use plain, unquoted fields
-without spaces. The simulator starts at (0, 0) with an 80-tick minimum step
-period and an acceleration of 100,000,000 steps/s² per axis. These are fixed
+Each axis delta is a signed integer from −128 to 128 steps and accepts a leading
+`+` for nonnegative values. The shared duration is an integer from 3200 to
+65535 ticks at 16 MHz. Use plain, unquoted fields without spaces. The simulator
+starts at (0, 0) with an 80-tick minimum step period and an acceleration of
+100,000,000 steps/s² per axis. These are fixed
 simulation settings. Use the results to check exact queue timing in that
 profile.
 
