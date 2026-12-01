@@ -27,6 +27,16 @@ function(check_recipe name contents expected_status expected_output)
 endfunction()
 
 check_recipe(split "8,3,32000" 0 "segments=1 ticks=32000 x=8 y=3")
+check_recipe(explicit_plus_x "+8,-4,32000\n" 0 "segments=1 ticks=32000 x=8 y=-4")
+check_recipe(explicit_plus_y "-8,+4,32000\n" 0 "segments=1 ticks=32000 x=-8 y=4")
+check_recipe(explicit_plus_out_of_range "+129,0,32000\n" 1
+    "line 2: step delta or tick count out of range")
+set(index 0)
+foreach(delta IN ITEMS "+-8" "++8" "+" "+ 8")
+    check_recipe("invalid_plus_${index}" "${delta},0,32000\n" 1
+        "line 2: expected x_delta,y_delta,ticks integers")
+    math(EXPR index "${index} + 1")
+endforeach()
 string(ASCII 239 187 191 utf8_bom)
 check_recipe(bom "8,3,32000\r\n" 0 "segments=1 ticks=32000 x=8 y=3"
     HEADER_PREFIX "${utf8_bom}")
