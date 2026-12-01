@@ -10,7 +10,7 @@
 // Protocol:
 //   NaxisHtmlDump html("F5", "FasNAxis F5 square 1600 Linear");
 //   for (sample s in run) html.row(s.t, s.x, s.y);
-//   html.finish();
+//   if (!html.finish()) report_write_error();
 //
 #ifndef NAXIS_HTML_DUMP_H
 #define NAXIS_HTML_DUMP_H
@@ -99,41 +99,43 @@ class NaxisHtmlDump {
   }
 
   // Fill the title placeholders and the template's <pre id="trace">.
-  // A missing template or output dir leaves nothing on disk.
-  void finish() {
+  [[nodiscard]] bool finish() {
     if (!open) {
-      return;
+      return false;
     }
     const char* open_tag = "<pre id=\"trace\">";
     const char* close_tag = "</pre>";
     char* at = strstr(template_buf, open_tag);
     if (at == NULL) {
-      return;
+      return false;
     }
     char* after = at + strlen(open_tag);
     char* end = strstr(after, close_tag);
     if (end == NULL) {
-      return;
+      return false;
     }
     FILE* f = fopen(out_path, "w");
-    if (f != NULL) {
-      const char title_placeholder[] = "{{TRACE_TITLE}}";
-      const char* header = template_buf;
-      const char* marker = strstr(header, title_placeholder);
-      while (marker != NULL && marker < after) {
-        fwrite(header, 1, (size_t)(marker - header), f);
-        writeTitle(f);
-        header = marker + sizeof(title_placeholder) - 1;
-        marker = strstr(header, title_placeholder);
-      }
-      fwrite(header, 1, (size_t)(after - header), f);
-      fwrite(rows_buf, 1, rows_len, f);
-      fputs(end, f);
-      fclose(f);
+    if (f == NULL) {
+      return false;
     }
+    const char title_placeholder[] = "{{TRACE_TITLE}}";
+    const char* header = template_buf;
+    const char* marker = strstr(header, title_placeholder);
+    while (marker != NULL && marker < after) {
+      fwrite(header, 1, (size_t)(marker - header), f);
+      writeTitle(f);
+      header = marker + sizeof(title_placeholder) - 1;
+      marker = strstr(header, title_placeholder);
+    }
+    fwrite(header, 1, (size_t)(after - header), f);
+    fwrite(rows_buf, 1, rows_len, f);
+    fputs(end, f);
+    const bool write_ok = ferror(f) == 0;
+    const bool close_ok = fclose(f) == 0;
     free(template_buf);
     template_buf = NULL;
     open = false;
+    return write_ok && close_ok;
   }
 
   ~NaxisHtmlDump() {
